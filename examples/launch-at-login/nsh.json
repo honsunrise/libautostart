@@ -1,0 +1,15 @@
+{
+  "name": "nsh-autostart-example",
+  "id": "dev.nsh.autostart.example",
+  "version": "1.0.0",
+  "build": 1,
+  "capabilities": {
+    "windows": true,
+    "application": true
+  },
+  "dependencies": {
+    "nsh-autostart": {
+      "path": "../.."
+    }
+  }
+}
