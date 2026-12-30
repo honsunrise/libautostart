@@ -4,9 +4,8 @@ resolver = "3"
 
 [workspace.package]
 edition = "2024"
-rust-version = "1.97"
+rust-version = "1.101"
 license = "Apache-2.0"
-homepage = "https://github.com/honsunrise/libautostart"
 repository = "https://github.com/honsunrise/libautostart"
 
 [workspace.lints.rust]
@@ -15,12 +14,11 @@ unsafe_op_in_unsafe_fn = "deny"
 
 [package]
 name = "libautostart"
-version = "0.1.1"
+version = "0.1.2"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 description = "Cross-platform pure-Rust launch-at-login (autostart) manager for Linux XDG, macOS LaunchAgents, and Windows Registry"
-homepage.workspace = true
 repository.workspace = true
 keywords = ["autostart", "launch-at-login", "xdg", "launchd", "registry"]
 categories = ["os"]

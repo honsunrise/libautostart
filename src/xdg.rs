@@ -933,11 +933,11 @@ fn is_executable_file(path: &Path) -> bool {
     let Ok(meta) = fs::metadata(path) else {
         return false;
     };
-    if !meta.is_file() {
-        return false;
-    }
     #[cfg(unix)]
     {
+        if !meta.is_file() {
+            return false;
+        }
         use rustix::fs::{Access, AtFlags, CWD, accessat};
         #[cfg(not(target_os = "android"))]
         let flags = AtFlags::EACCESS;
@@ -947,7 +947,7 @@ fn is_executable_file(path: &Path) -> bool {
     }
     #[cfg(not(unix))]
     {
-        true
+        meta.is_file()
     }
 }
 

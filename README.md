@@ -1,6 +1,6 @@
 # libautostart
 
-Cross-platform pure-Rust launch-at-login (`autostart`) manager for Linux XDG Autostart, macOS LaunchAgents, and Windows Registry Run keys, shipped with its [Native Shell](https://nsh.dev) (`0.11.1`) module wrapper (`nsh-autostart`).
+Cross-platform pure-Rust launch-at-login (`autostart`) manager for Linux XDG Autostart, macOS LaunchAgents, and Windows Registry Run keys, shipped with its [Native Shell](https://nsh.dev) (`0.12.0`) module wrapper (`nsh-autostart`).
 
 Repository: <https://github.com/honsunrise/libautostart>
 
@@ -71,7 +71,7 @@ if (Autostart.available()) {
 
 ## Examples
 
-A complete, standalone Native Shell (`0.11.1`) TSX example application lives under [`crates/nsh-autostart/examples/`](crates/nsh-autostart/examples/README.md):
+A complete, standalone Native Shell (`0.12.0`) TSX example application lives under [`crates/nsh-autostart/examples/`](crates/nsh-autostart/examples/README.md):
 
 - [`crates/nsh-autostart/examples/launch-at-login`](crates/nsh-autostart/examples/launch-at-login): Interactive Launch-at-Login Manager demonstrating `Autostart.available`, `Autostart.status`, `Autostart.isEnabled`, `Autostart.enable`, and `Autostart.disable` with live entry path and error reporting.
 
@@ -89,7 +89,7 @@ This repository uses [devenv](https://devenv.sh/) (native 2.x workflow) with:
 
 - Pinned Rust toolchain in `rust-toolchain.toml` (`1.99.1`, MSRV `1.97`) via `oxalica/rust-overlay`
 - Nightly `rustfmt` (`RUSTFMT`) and `taplo` for Rust and TOML formatting
-- Native Shell CLI (`nsh 0.11.1`) via [`honsunrise/nsh-nix`](https://github.com/honsunrise/nsh-nix)
+- Native Shell CLI (`nsh 0.12.0`) via [`honsunrise/nsh-nix`](https://github.com/honsunrise/nsh-nix)
 
 Run the workspace verification suite inside `devenv shell`:
 

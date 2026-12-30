@@ -1,6 +1,6 @@
 # nsh-autostart Examples
 
-Standalone [Native Shell (NSH)](https://nsh.dev) (`0.11.1`) TSX application demonstrating cross-platform launch-at-login management with `nsh-autostart`.
+Standalone [Native Shell (NSH)](https://nsh.dev) (`0.12.0`) TSX application demonstrating cross-platform launch-at-login management with `nsh-autostart`.
 
 | Example | APIs Demonstrated | Capabilities |
 | --- | --- | --- |

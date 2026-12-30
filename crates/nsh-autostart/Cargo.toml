@@ -1,11 +1,10 @@
 [package]
 name = "nsh-autostart"
-version = "0.1.1"
+version = "0.1.2"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 description = "Cross-platform launch-at-login (autostart) manager module for Native Shell (nshm), backed by libautostart"
-homepage.workspace = true
 repository.workspace = true
 keywords = ["nsh", "nshm", "autostart", "launch-at-login", "xdg"]
 categories = ["os"]
@@ -23,8 +22,8 @@ include = [
 ]
 
 [dependencies]
-libautostart = { version = "=0.1.1", path = "../.." }
-nsh-core = { version = "=0.11.1", default-features = false }
+libautostart = { version = "=0.1.2", path = "../.." }
+nsh-core = { version = "=0.12.0", default-features = false }
 serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
@@ -38,9 +37,9 @@ rustix = { version = "1", default-features = false, features = [
 ] }
 
 [target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dev-dependencies]
-nsh-core = { version = "=0.11.1", features = ["declarations"] }
-nsh-engine = { version = "=0.11.1", default-features = false }
-nsh-testing = { version = "=0.11.1", features = ["bundle"] }
+nsh-core = { version = "=0.12.0", features = ["declarations"] }
+nsh-engine = { version = "=0.12.0", default-features = false }
+nsh-testing = { version = "=0.12.0", features = ["bundle"] }
 
 [lints.rust]
 missing_docs = "deny"
