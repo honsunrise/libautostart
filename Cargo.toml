@@ -1,27 +1,41 @@
-[package]
-name = "nsh-autostart"
-version = "0.1.0"
+[workspace]
+members = [".", "crates/nsh-autostart"]
+resolver = "3"
+
+[workspace.package]
 edition = "2024"
 rust-version = "1.97"
 license = "Apache-2.0"
-description = "Cross-platform launch-at-login (autostart) manager for Native Shell"
-homepage = "https://github.com/honsunrise/nsh-autostart"
-repository = "https://github.com/honsunrise/nsh-autostart"
-keywords = ["nsh", "nshm", "autostart", "launch-at-login", "xdg"]
+homepage = "https://github.com/honsunrise/libautostart"
+repository = "https://github.com/honsunrise/libautostart"
+
+[workspace.lints.rust]
+missing_docs = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[package]
+name = "libautostart"
+version = "0.1.1"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Cross-platform pure-Rust launch-at-login (autostart) manager for Linux XDG, macOS LaunchAgents, and Windows Registry"
+homepage.workspace = true
+repository.workspace = true
+keywords = ["autostart", "launch-at-login", "xdg", "launchd", "registry"]
 categories = ["os"]
 readme = "README.md"
-include = [
-  "/src/**",
-  "/examples/**",
-  "/tests/**",
-  "/README.md",
-  "/LICENSE-APACHE",
-  "/Cargo.toml",
-  "/nsh.json",
+exclude = [
+  "crates/*",
+  ".github/*",
+  "devenv.*",
+  ".clippy.toml",
+  ".rustfmt.toml",
+  ".taplo.toml",
+  "rust-toolchain.toml",
 ]
 
 [dependencies]
-nsh-core = { version = "=0.11.1", default-features = false }
 quick-xml = "0.37"
 serde = { version = "1", features = ["derive"] }
 
@@ -40,11 +54,7 @@ windows-sys = { version = "0.61", features = [
 ] }
 
 [dev-dependencies]
-nsh-core = { version = "=0.11.1", features = ["declarations"] }
-nsh-engine = { version = "=0.11.1", default-features = false }
-nsh-testing = { version = "=0.11.1", features = ["bundle"] }
 tempfile = "3"
 
-[lints.rust]
-missing_docs = "warn"
-unsafe_op_in_unsafe_fn = "deny"
+[lints]
+workspace = true

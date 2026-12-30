@@ -11,7 +11,7 @@ Standalone [Native Shell (NSH)](https://nsh.dev) (`0.11.1`) TSX application demo
 Add `nsh-autostart` to your app's `nsh.json`:
 
 ```sh
-nsh add --path /path/to/nsh-autostart
+nsh add --path /path/to/libautostart/crates/nsh-autostart
 ```
 
 Declare `capabilities.application`:
@@ -33,7 +33,7 @@ Declare `capabilities.application`:
 ## Running the Example
 
 ```sh
-devenv shell -- nsh run examples/launch-at-login
+devenv shell -- nsh run crates/nsh-autostart/examples/launch-at-login
 ```
 
 ## Automated Headless Verification
@@ -41,5 +41,5 @@ devenv shell -- nsh run examples/launch-at-login
 The example (`App.tsx` and `App.test.tsx`) is verified end-to-end by the integration test suite, which always removes the test autostart entry on exit:
 
 ```sh
-devenv shell -- cargo test --locked --test examples_e2e
+devenv shell -- cargo test --locked -p nsh-autostart --test examples_e2e
 ```

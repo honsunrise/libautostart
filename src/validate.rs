@@ -101,8 +101,19 @@ pub fn resolve_appimage_executable(
     Ok(appimage_path.to_path_buf())
 }
 
-/// Validates an explicit executable path or falls back to `nsh_core::restart::program_path()`.
+/// Validates an explicit executable path or falls back to `std::env::current_exe()`.
 pub fn resolve_executable(executable: Option<&str>) -> Result<String, AutostartError> {
+    resolve_executable_with_default(executable, std::env::current_exe)
+}
+
+/// Validates an explicit executable path or resolves a default path via `default_program`.
+pub fn resolve_executable_with_default<F>(
+    executable: Option<&str>,
+    default_program: F,
+) -> Result<String, AutostartError>
+where
+    F: FnOnce() -> std::io::Result<PathBuf>,
+{
     match executable {
         Some(raw) => {
             if raw.trim().is_empty() {
@@ -118,7 +129,7 @@ pub fn resolve_executable(executable: Option<&str>) -> Result<String, AutostartE
             Ok(raw.to_owned())
         },
         None => {
-            let raw_exe = nsh_core::restart::program_path().map_err(AutostartError::from)?;
+            let raw_exe = default_program().map_err(AutostartError::from)?;
             #[cfg(target_os = "linux")]
             let exe = resolve_appimage_executable(
                 &raw_exe,

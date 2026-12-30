@@ -1,0 +1,48 @@
+[package]
+name = "nsh-autostart"
+version = "0.1.1"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Cross-platform launch-at-login (autostart) manager module for Native Shell (nshm), backed by libautostart"
+homepage.workspace = true
+repository.workspace = true
+keywords = ["nsh", "nshm", "autostart", "launch-at-login", "xdg"]
+categories = ["os"]
+readme = "../../README.md"
+include = [
+  "/src/**",
+  "/tests/**",
+  "/examples/README.md",
+  "/examples/launch-at-login/*.ts",
+  "/examples/launch-at-login/*.tsx",
+  "/examples/launch-at-login/*.json",
+  "/LICENSE-APACHE",
+  "/Cargo.toml",
+  "/nsh.json",
+]
+
+[dependencies]
+libautostart = { version = "=0.1.1", path = "../.." }
+nsh-core = { version = "=0.11.1", default-features = false }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[target.'cfg(unix)'.dev-dependencies]
+rustix = { version = "1", default-features = false, features = [
+  "fs",
+  "process",
+  "std",
+] }
+
+[target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))'.dev-dependencies]
+nsh-core = { version = "=0.11.1", features = ["declarations"] }
+nsh-engine = { version = "=0.11.1", default-features = false }
+nsh-testing = { version = "=0.11.1", features = ["bundle"] }
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_code = "forbid"
+unsafe_op_in_unsafe_fn = "deny"

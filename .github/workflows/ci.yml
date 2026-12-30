@@ -40,10 +40,15 @@ jobs:
           taplo format --check
           cargo fmt --all -- --check
 
-      - name: Check docs and package
+      - name: Check docs, dependency boundary, and package
         run: |
-          cargo doc --no-deps
-          cargo package --list
+          RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+          cargo tree -p libautostart --edges normal | tee /tmp/libautostart-tree.txt
+          ! grep -q 'nsh-core' /tmp/libautostart-tree.txt
+          cargo package -p libautostart --list | tee /tmp/libautostart-pkg.list
+          grep -qx 'LICENSE-APACHE' /tmp/libautostart-pkg.list
+          cargo package -p nsh-autostart --list | tee /tmp/nsh-autostart-pkg.list
+          grep -qx 'LICENSE-APACHE' /tmp/nsh-autostart-pkg.list
 
   test:
     name: test (${{ matrix.os }})
@@ -61,9 +66,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       - name: Run Clippy
+        shell: bash
         run: |
-          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --workspace --all-targets -- -D warnings
 
-      - name: Run tests
+      - name: Run tests (workspace, standalone core, and headless TSX example E2E)
+        shell: bash
         run: |
-          cargo test --locked
+          cargo test --workspace

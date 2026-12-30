@@ -502,7 +502,7 @@ fn parse_yaml_double_quoted(input: &str) -> Option<(String, &str)> {
 /// Returns whether the current process is running inside a Snap sandbox.
 pub fn is_snap_sandbox() -> bool {
     let snap_root = std::env::var_os("SNAP");
-    let Ok(exe) = nsh_core::restart::program_path() else {
+    let Ok(exe) = std::env::current_exe() else {
         return false;
     };
     is_snap_sandbox_for(snap_root.as_deref(), &exe)

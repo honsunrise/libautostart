@@ -1,11 +1,15 @@
-//! Cross-platform launch-at-login (`autostart`) manager for Native Shell (`nsh-autostart`).
+//! Cross-platform pure-Rust launch-at-login (`autostart`) manager (`libautostart`).
 //!
 //! Supports Linux XDG Autostart (`.config/autostart/<id>.desktop`), macOS LaunchAgents
 //! (`~/Library/LaunchAgents/<id>.plist`), and Windows Registry Run keys
-//! (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`), guarded by `capabilities.application`.
+//! (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
 
 #![cfg_attr(not(windows), forbid(unsafe_code))]
 #![deny(missing_docs)]
+
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
 
 mod bplist;
 pub mod error;
@@ -14,16 +18,14 @@ pub mod validate;
 pub mod windows;
 pub mod xdg;
 
-pub use error::AutostartError;
+pub use error::{AutostartError, ERR_ACCESS_DENIED, ERR_FEATURE_UNAVAILABLE_ON_PLATFORM, io_code};
 pub use macos::{
     LaunchAgentStore, ParsedPlistEntry, format_launch_agent_plist, format_launchctl_service_target,
     parse_launch_agent_plist, parse_launch_agent_plist_bytes, parse_launchctl_disabled_override,
 };
-use nsh_core::element::{JsError, JsObject, System, module};
-use serde::{Deserialize, Serialize};
 pub use validate::{
-    MAX_ENTRY_FILE_BYTES, atomic_write, resolve_appimage_executable, resolve_executable, validate_args,
-    validate_comment, validate_id, validate_name,
+    MAX_ENTRY_FILE_BYTES, atomic_write, resolve_appimage_executable, resolve_executable,
+    resolve_executable_with_default, validate_args, validate_comment, validate_id, validate_name,
 };
 pub use windows::{
     WINDOWS_RUN_MAX_COMMAND_UTF16_UNITS, WINDOWS_RUN_SUBKEY, WINDOWS_STARTUP_APPROVED_ENABLED_MARK,
@@ -40,7 +42,7 @@ pub use xdg::{
 };
 
 /// Configuration for registering a launch-at-login entry.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsObject)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AutostartConfig {
     /// Reverse-DNS or desktop identifier (`[A-Za-z0-9._-]+`).
     pub id: String,
@@ -57,7 +59,7 @@ pub struct AutostartConfig {
 }
 
 /// Current autostart registration status for an identifier.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsObject)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AutostartStatus {
     /// Whether the autostart entry is currently enabled.
     pub enabled: bool,
@@ -67,18 +69,6 @@ pub struct AutostartStatus {
     pub scope: String,
     /// Backing file path or registry key path when enabled or applicable.
     pub entry_path: Option<String>,
-}
-
-fn ensure_application_access(sys: &System, id: &str, op: &str) -> Result<(), AutostartError> {
-    if !sys.access.allows_application() {
-        return Err(AutostartError::AccessDenied {
-            message: format!(
-                "nsh-autostart.{op}() is not granted: add `\"application\": true` to capabilities in nsh.json"
-            ),
-            id: id.to_owned(),
-        });
-    }
-    Ok(())
 }
 
 /// Resolved internal autostart parameters (no hidden defaults).
@@ -100,10 +90,23 @@ pub struct ResolvedAutostartConfig {
 
 impl ResolvedAutostartConfig {
     /// Validates and resolves defaults from external user-facing [`AutostartConfig`].
-    pub fn from_config(config: AutostartConfig) -> Result<Self, AutostartError> {
+    pub fn from_config(config: impl Into<AutostartConfig>) -> Result<Self, AutostartError> {
+        Self::from_config_with_default_program(config, std::env::current_exe)
+    }
+
+    /// Validates and resolves defaults from [`AutostartConfig`], resolving an omitted
+    /// `executable` using `default_program`.
+    pub fn from_config_with_default_program<F>(
+        config: impl Into<AutostartConfig>,
+        default_program: F,
+    ) -> Result<Self, AutostartError>
+    where
+        F: FnOnce() -> std::io::Result<PathBuf>,
+    {
+        let config = config.into();
         let id = validate_id(&config.id)?.to_owned();
         let name = validate_name(&config.name)?.to_owned();
-        let executable = resolve_executable(config.executable.as_deref())?;
+        let executable = resolve_executable_with_default(config.executable.as_deref(), default_program)?;
         let args = config.args.unwrap_or_default();
         validate_args(&args)?;
         let hidden = config.hidden.unwrap_or(false);
@@ -199,6 +202,17 @@ pub fn query_status(id: &str) -> Result<AutostartStatus, AutostartError> {
     }
 }
 
+/// Returns whether launch-at-login is currently enabled for `id`.
+pub fn is_enabled(id: &str) -> Result<bool, AutostartError> {
+    Ok(query_status(id)?.enabled)
+}
+
+/// Enables launch-at-login for `config` using the current OS backend.
+pub fn enable(config: AutostartConfig) -> Result<AutostartStatus, AutostartError> {
+    let resolved = ResolvedAutostartConfig::from_config(config)?;
+    enable_resolved(&resolved)
+}
+
 /// Enables launch-at-login for `resolved` using the current OS backend.
 pub fn enable_resolved(resolved: &ResolvedAutostartConfig) -> Result<AutostartStatus, AutostartError> {
     #[cfg(target_os = "linux")]
@@ -263,63 +277,12 @@ pub fn disable_id(id: &str) -> Result<(), AutostartError> {
     }
 }
 
-/// Launch-at-login management module exposed to NSH JS/TSX apps.
-#[module]
-pub struct Autostart;
-
-#[module]
-impl Autostart {
-    /// Returns whether launch-at-login management is supported on this platform.
-    pub fn available(sys: System) -> Result<bool, JsError> {
-        ensure_application_access(&sys, "", "available").map_err(JsError::from)?;
-        Ok(is_supported())
+/// Enables or disables launch-at-login according to `enabled`.
+pub fn set_enabled(config: AutostartConfig, enabled: bool) -> Result<AutostartStatus, AutostartError> {
+    if enabled {
+        enable(config)
+    } else {
+        disable_id(&config.id)?;
+        query_status(&config.id)
     }
-
-    /// Returns whether autostart is currently enabled for `id`.
-    pub fn is_enabled(id: String, sys: System) -> Result<bool, JsError> {
-        ensure_application_access(&sys, &id, "isEnabled").map_err(JsError::from)?;
-        let status = query_status(&id).map_err(JsError::from)?;
-        Ok(status.enabled)
-    }
-
-    /// Returns detailed autostart status for `id`.
-    pub fn status(id: String, sys: System) -> Result<AutostartStatus, JsError> {
-        ensure_application_access(&sys, &id, "status").map_err(JsError::from)?;
-        query_status(&id).map_err(JsError::from)
-    }
-
-    /// Enables launch-at-login for the given configuration.
-    pub fn enable(config: AutostartConfig, sys: System) -> Result<AutostartStatus, JsError> {
-        ensure_application_access(&sys, &config.id, "enable").map_err(JsError::from)?;
-        let resolved = ResolvedAutostartConfig::from_config(config).map_err(JsError::from)?;
-        enable_resolved(&resolved).map_err(JsError::from)
-    }
-
-    /// Disables launch-at-login for `id` (idempotent if already disabled).
-    pub fn disable(id: String, sys: System) -> Result<(), JsError> {
-        ensure_application_access(&sys, &id, "disable").map_err(JsError::from)?;
-        disable_id(&id).map_err(JsError::from)
-    }
-
-    /// Enables or disables launch-at-login according to `enabled`.
-    pub fn set_enabled(
-        config: AutostartConfig,
-        enabled: bool,
-        sys: System,
-    ) -> Result<AutostartStatus, JsError> {
-        ensure_application_access(&sys, &config.id, "setEnabled").map_err(JsError::from)?;
-        if enabled {
-            let resolved = ResolvedAutostartConfig::from_config(config).map_err(JsError::from)?;
-            enable_resolved(&resolved).map_err(JsError::from)
-        } else {
-            disable_id(&config.id).map_err(JsError::from)?;
-            query_status(&config.id).map_err(JsError::from)
-        }
-    }
-}
-
-/// Native Shell (`nshm`) entry point exporting `Autostart` under `"nsh-autostart"`.
-#[nsh_core::prelude::native_module("nsh-autostart")]
-fn native(registry: &mut nsh_core::prelude::Registry) {
-    registry.module::<Autostart>();
 }
